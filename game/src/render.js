@@ -127,9 +127,9 @@ function drawOven(ctx, sx) {
     ctx.stroke();
   }
   ctx.fillStyle = '#fff';
-  ctx.font = 'bold 15px system-ui, sans-serif';
+  ctx.font = 'bold 21px system-ui, sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText('OVEN', sx + 60, y + 74);
+  ctx.fillText('OVEN', sx + 60, y + 76);
 }
 
 function drawKnife(ctx, sx, t) {
@@ -155,10 +155,14 @@ function drawKnife(ctx, sx, t) {
   ctx.fillStyle = '#8a5a33';
   ctx.fillRect(-96, -7, 42, 5);
   ctx.restore();
-  ctx.fillStyle = '#7c1d12';
-  ctx.font = 'bold 14px system-ui, sans-serif';
+  ctx.fillStyle = 'rgba(38,16,4,0.85)';
+  ctx.beginPath();
+  ctx.roundRect(sx - 32, y - 40, 174, 28, 8);
+  ctx.fill();
+  ctx.fillStyle = '#ffd23f';
+  ctx.font = 'bold 19px system-ui, sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText('CARVING KNIFE', sx + 55, y - 14);
+  ctx.fillText('CARVING KNIFE', sx + 55, y - 19);
 }
 
 function drawCorn(ctx, x, y) {
@@ -238,6 +242,11 @@ function drawTurkey(ctx, world, t) {
   if (blink) ctx.globalAlpha = 0.35;
   const cx = 300;
   const cy = tk.y;
+  // Draw-only hero scale: the bird fills the frame so it reads at a
+  // glance in a shrunk screenshot; physics boxes in world.js unchanged.
+  ctx.translate(cx, cy);
+  ctx.scale(1.9, 1.9);
+  ctx.translate(-cx, -cy);
   const duck = tk.ducking && tk.onGround;
   const bob = tk.onGround && !duck ? Math.abs(Math.sin(tk.runPhase)) * 5 : 0;
 
@@ -318,6 +327,7 @@ function drawFarmer(ctx, world, t) {
   const run = Math.sin(t * 11) * 10;
   ctx.save();
   ctx.translate(x, y);
+  ctx.scale(1.45, 1.45); // draw-only: a bigger pursuer reads as a chase
   // legs in overalls
   ctx.strokeStyle = '#35507a';
   ctx.lineWidth = 13;
@@ -380,46 +390,99 @@ function drawFarmer(ctx, world, t) {
   ctx.stroke();
   ctx.restore();
   if (pressure > 0.55) {
-    ctx.fillStyle = '#7c1d12';
-    ctx.font = 'bold 20px system-ui, sans-serif';
+    ctx.font = 'bold 34px system-ui, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText("HE'S RIGHT BEHIND YOU!", 340, 110);
+    ctx.lineWidth = 7;
+    ctx.strokeStyle = 'rgba(60,25,5,0.85)';
+    ctx.strokeText("HE'S RIGHT BEHIND YOU!", 640, 216);
+    ctx.fillStyle = '#ff5a3c';
+    ctx.fillText("HE'S RIGHT BEHIND YOU!", 640, 216);
   }
 }
 
 function heart(ctx, x, y, filled) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(1.7, 1.7);
   ctx.fillStyle = filled ? '#e63946' : 'rgba(90,40,30,0.35)';
   ctx.beginPath();
-  ctx.moveTo(x, y + 12);
-  ctx.bezierCurveTo(x - 16, y - 4, x - 8, y - 16, x, y - 6);
-  ctx.bezierCurveTo(x + 8, y - 16, x + 16, y - 4, x, y + 12);
+  ctx.moveTo(0, 12);
+  ctx.bezierCurveTo(-16, -4, -8, -16, 0, -6);
+  ctx.bezierCurveTo(8, -16, 16, -4, 0, 12);
   ctx.fill();
+  ctx.restore();
+}
+
+// One lit instrument plate: small amber caption over a big bold value,
+// so score and distance survive being shrunk into a contact sheet.
+function plate(ctx, x, y, w, caption, value) {
+  ctx.fillStyle = 'rgba(38,16,4,0.82)';
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, 104, 14);
+  ctx.fill();
+  ctx.strokeStyle = '#ffd23f';
+  ctx.lineWidth = 3;
+  ctx.stroke();
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#ffb703';
+  ctx.font = 'bold 16px system-ui, sans-serif';
+  ctx.fillText(caption, x + 18, y + 30);
+  ctx.fillStyle = '#fff7e6';
+  ctx.font = 'bold 46px system-ui, sans-serif';
+  ctx.fillText(value, x + 18, y + 82);
 }
 
 function hud(ctx, world, muted) {
-  ctx.fillStyle = 'rgba(40,18,6,0.55)';
-  ctx.fillRect(16, 14, 430, 96);
-  ctx.fillStyle = '#fff7e6';
-  ctx.font = 'bold 30px system-ui, sans-serif';
+  plate(ctx, 16, 14, 300, 'SCORE', String(Math.floor(world.score)));
+  plate(ctx, 332, 14, 470, 'DISTANCE TO FREEDOM', Math.floor(world.distance) + ' m');
+  ctx.fillStyle = '#ffe3a3';
+  ctx.font = 'bold 17px system-ui, sans-serif';
   ctx.textAlign = 'left';
-  ctx.fillText('SCORE ' + Math.floor(world.score), 32, 52);
-  ctx.font = 'bold 21px system-ui, sans-serif';
-  ctx.fillText(Math.floor(world.distance) + ' m / ' + GATE_DISTANCE + ' m', 32, 84);
+  ctx.fillText('OF ' + GATE_DISTANCE + ' m', 332 + 470 - 118, 14 + 82);
+  // lives plate: three big hearts under a caption
+  ctx.fillStyle = 'rgba(38,16,4,0.82)';
+  ctx.beginPath();
+  ctx.roundRect(818, 14, 230, 104, 14);
+  ctx.fill();
+  ctx.strokeStyle = '#ffd23f';
+  ctx.lineWidth = 3;
+  ctx.stroke();
+  ctx.fillStyle = '#ffb703';
+  ctx.font = 'bold 16px system-ui, sans-serif';
+  ctx.fillText('LIVES', 836, 44);
   for (let i = 0; i < START_HEARTS; i++) {
-    heart(ctx, 330 + i * 38, 46, i < world.hearts);
+    heart(ctx, 858 + i * 62, 84, i < world.hearts);
   }
-  // progress to the gate
+  // thick progress track to the freedom gate, with a gate flag at the end
   const p = Math.min(1, world.distance / GATE_DISTANCE);
+  ctx.fillStyle = 'rgba(38,16,4,0.82)';
+  ctx.beginPath();
+  ctx.roundRect(16, 130, 786, 34, 10);
+  ctx.fill();
   ctx.fillStyle = 'rgba(255,247,230,0.25)';
-  ctx.fillRect(32, 94, 390, 8);
+  ctx.fillRect(28, 139, 700, 16);
   ctx.fillStyle = '#ffd23f';
-  ctx.fillRect(32, 94, 390 * p, 8);
+  ctx.fillRect(28, 139, 700 * p, 16);
+  ctx.fillStyle = '#8ae08a';
+  ctx.fillRect(736, 136, 5, 22);
+  ctx.beginPath();
+  ctx.moveTo(741, 136);
+  ctx.lineTo(760, 141);
+  ctx.lineTo(741, 147);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = '#fff7e6';
+  ctx.font = 'bold 15px system-ui, sans-serif';
+  ctx.fillText(Math.round(p * 100) + '%', 764, 153);
 
   if (world.eventTimer > 0 && world.lastEvent) {
-    ctx.fillStyle = '#fff3c4';
-    ctx.font = 'bold 26px system-ui, sans-serif';
+    ctx.font = 'bold 30px system-ui, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(world.lastEvent, VIEW_W / 2 + 120, 150);
+    ctx.lineWidth = 6;
+    ctx.strokeStyle = 'rgba(60,25,5,0.85)';
+    ctx.strokeText(world.lastEvent, 640, 216);
+    ctx.fillStyle = '#fff3c4';
+    ctx.fillText(world.lastEvent, 640, 216);
   }
   ctx.fillStyle = 'rgba(255,247,230,0.8)';
   ctx.font = '16px system-ui, sans-serif';
@@ -428,14 +491,15 @@ function hud(ctx, world, muted) {
   ctx.fillText('P: pause', VIEW_W - 20, 56);
 }
 
-function bigText(ctx, text, y, size, color) {
+function bigText(ctx, text, y, size, color, cx) {
+  const mid = cx === undefined ? VIEW_W / 2 : cx;
   ctx.font = 'bold ' + size + 'px system-ui, sans-serif';
   ctx.textAlign = 'center';
   ctx.lineWidth = 8;
   ctx.strokeStyle = 'rgba(60,25,5,0.85)';
-  ctx.strokeText(text, VIEW_W / 2, y);
+  ctx.strokeText(text, mid, y);
   ctx.fillStyle = color;
-  ctx.fillText(text, VIEW_W / 2, y);
+  ctx.fillText(text, mid, y);
 }
 
 function panel(ctx, x, y, w, h) {
@@ -518,26 +582,28 @@ export function render(ctx, state, t) {
   }
   if (state.screen === 'end') {
     const won = state.result === 'escaped';
-    panel(ctx, VIEW_W / 2 - 320, 200, 640, 300);
-    bigText(ctx, won ? 'ESCAPED!' : 'CAUGHT!', 292, 72, won ? '#8ae08a' : '#ff8a7a');
+    // Panel sits right of centre so the escaped turkey stays in frame.
+    const px = VIEW_W / 2 - 120;
+    panel(ctx, px, 190, 640, 310);
+    bigText(ctx, won ? 'ESCAPED!' : 'CAUGHT!', 282, 72, won ? '#8ae08a' : '#ff8a7a', px + 320);
     ctx.fillStyle = '#fff7e6';
     ctx.font = '26px system-ui, sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText(
       won ? 'No gravy for you — you made it to freedom!' : 'The farmer wins. Dinner is at six.',
-      VIEW_W / 2, 340,
+      px + 320, 330,
     );
-    ctx.font = 'bold 30px system-ui, sans-serif';
-    ctx.fillText('Score: ' + Math.floor(world.score), VIEW_W / 2, 392);
-    ctx.font = '22px system-ui, sans-serif';
-    ctx.fillText('Distance: ' + Math.floor(world.distance) + ' m', VIEW_W / 2, 428);
+    ctx.font = 'bold 34px system-ui, sans-serif';
+    ctx.fillText('Score: ' + Math.floor(world.score), px + 320, 386);
+    ctx.font = '24px system-ui, sans-serif';
+    ctx.fillText('Distance: ' + Math.floor(world.distance) + ' m', px + 320, 424);
     if (state.newBest) {
       ctx.fillStyle = '#ffd23f';
-      ctx.font = 'bold 24px system-ui, sans-serif';
-      ctx.fillText('NEW BEST SCORE!', VIEW_W / 2, 462);
+      ctx.font = 'bold 26px system-ui, sans-serif';
+      ctx.fillText('NEW BEST SCORE!', px + 320, 460);
     }
     ctx.fillStyle = '#ffe3a3';
-    ctx.font = '21px system-ui, sans-serif';
-    ctx.fillText('Press ENTER or R to run again', VIEW_W / 2, 492);
+    ctx.font = '22px system-ui, sans-serif';
+    ctx.fillText('Press ENTER or R to run again', px + 320, 492);
   }
 }

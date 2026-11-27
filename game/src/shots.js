@@ -1,6 +1,8 @@
 // Screenshot staging: ?shot=start|play|chase|end&seed=N
 // Each scene plays the real rules with an autopilot, so the pictures are
-// honest renders of the game, not mock-ups.
+// honest renders of the game, not mock-ups. Play and chase are staged
+// deep into the 3,000 m run so score, distance and the progress track
+// read as a run under way when the sheet is shrunk.
 import { stepWorld, jump, setDuck, turkeyBox } from './world.js';
 import { GROUND_Y, GATE_DISTANCE, ESCAPE_BONUS, HEART_BONUS } from './config.js';
 
@@ -77,33 +79,34 @@ export function stageShot(state, shot) {
   }
   state.screen = 'play';
   if (shot === 'play') {
-    // a lively mid-run moment: some score, hazards in view
-    runSeconds(state, 7, autopilot);
+    // Deep into the run (about 60% to the gate): the HUD progress bar
+    // and score must read as a run well under way, not the first steps.
+    runSeconds(state, 42, autopilot);
     tidy(world);
     world.hearts = 3;
-    // park a knife just ahead so the danger reads clearly, and clear
-    // anything the spawner left near the staged props
-    const knifeX = world.camera + 760;
-    const ovenX = world.camera + 1120;
+    // Oven close ahead of the beak, knife behind it: both dangers in
+    // frame at once, neither clipped by the right edge.
+    const ovenX = world.camera + 560;
+    const knifeX = world.camera + 920;
     world.hazards = world.hazards.filter(
       (h) => Math.abs(h.x - knifeX) > 300 && Math.abs(h.x - ovenX) > 300,
     );
-    world.hazards.push({ kind: 'knife', x: knifeX, w: 110, h: 30, scored: false, nearMissed: false });
     world.hazards.push({ kind: 'oven', x: ovenX, w: 120, h: 96, scored: false, nearMissed: false });
-    world.treats.push({ kind: 'corn', x: world.camera + 520, y: GROUND_Y - 34, taken: false });
-    world.treats.push({ kind: 'pumpkin', x: world.camera + 980, y: GROUND_Y - 120, taken: false });
+    world.hazards.push({ kind: 'knife', x: knifeX, w: 110, h: 30, scored: false, nearMissed: false });
+    world.treats.push({ kind: 'corn', x: world.camera + 440, y: GROUND_Y - 34, taken: false });
+    world.treats.push({ kind: 'pumpkin', x: world.camera + 760, y: GROUND_Y - 120, taken: false });
     return;
   }
   if (shot === 'chase') {
-    // two hits in: the farmer is close and an oven looms ahead
-    runSeconds(state, 6, autopilot);
+    // Late run, two hits in: farmer on the tail feathers, oven looming
+    // just ahead, one heart left on the HUD.
+    runSeconds(state, 34, autopilot);
     tidy(world);
     world.hearts = 1;
     world.stumble = 0.7;
-    world.score += 420;
-    world.hazards.push({ kind: 'oven', x: world.camera + 640, w: 120, h: 96, scored: false, nearMissed: false });
-    world.hazards.push({ kind: 'knife', x: world.camera + 1020, w: 110, h: 30, scored: false, nearMissed: false });
-    world.treats.push({ kind: 'pumpkin', x: world.camera + 440, y: GROUND_Y - 120, taken: false });
+    world.hazards.push({ kind: 'oven', x: world.camera + 540, w: 120, h: 96, scored: false, nearMissed: false });
+    world.hazards.push({ kind: 'knife', x: world.camera + 900, w: 110, h: 30, scored: false, nearMissed: false });
+    world.treats.push({ kind: 'pumpkin', x: world.camera + 420, y: GROUND_Y - 120, taken: false });
     return;
   }
   if (shot === 'end') {
