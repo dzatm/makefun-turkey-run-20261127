@@ -1,0 +1,25 @@
+{
+  "note": "Screenshot scenes for Turkey Run. Serve game/ locally, open each query at 1280x720, save as JPEG <=262144 bytes.",
+  "scenes": [
+    {
+      "file": "1-play.jpg",
+      "query": "?shot=play&seed=20261127"
+    },
+    {
+      "file": "2-start.jpg",
+      "query": "?shot=start&seed=20261127"
+    },
+    {
+      "file": "3-chase.jpg",
+      "query": "?shot=chase&seed=20261127"
+    },
+    {
+      "file": "4-end.jpg",
+      "query": "?shot=end&seed=20261127"
+    }
+  ],
+  "viewport": {
+    "height": 720,
+    "width": 1280
+  }
+}

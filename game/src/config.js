@@ -1,0 +1,24 @@
+// Shared numbers for Turkey Run. One place, so tuning stays honest.
+export const VIEW_W = 1280;
+export const VIEW_H = 720;
+export const GROUND_Y = 560;          // top of the dirt, in screen space
+export const TURKEY_X = 300;          // the turkey mostly runs in place
+export const GATE_DISTANCE = 3000;    // metres to the freedom gate
+export const BASE_SPEED = 420;        // px per second at the start
+export const TOP_SPEED = 720;
+export const GRAVITY = 2200;
+export const JUMP_VELOCITY = -1060;
+export const START_HEARTS = 3;
+export const INVULN_TIME = 1.1;       // seconds of mercy after a hit
+export const SCORE_PER_METRE = 1;
+export const CORN_POINTS = 50;
+export const PUMPKIN_POINTS = 120;
+export const NEAR_MISS_POINTS = 25;
+export const ESCAPE_BONUS = 500;
+export const HEART_BONUS = 150;       // per heart left when you escape
+export const SPAWN_AHEAD = 1500;      // how far right new things appear
+export const CLEANUP_BEHIND = -220;   // drop things left of this
+export const HAZARD_GAP_MIN = 560;    // px between hazards, at least
+export const HAZARD_GAP_SPREAD = 560;
+export const BEST_KEY = 'turkey-run-best';
+export const PX_PER_METRE = 14;       // world pixels per metre of escape
