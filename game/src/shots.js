@@ -1,8 +1,9 @@
 // Screenshot staging: ?shot=start|play|chase|end&seed=N
 // Each scene plays the real rules with an autopilot, so the pictures are
-// honest renders of the game, not mock-ups. Play and chase are staged
-// deep into the 3,000 m run so score, distance and the progress track
-// read as a run under way when the sheet is shrunk.
+// honest renders of the game, not mock-ups. The four shots walk the
+// stage arc of the escape: start = the barn (title), play = the
+// farmyard mid-run, chase = the kitchen edge with the farmer on the
+// tail feathers, end = the freedom woods at the gate.
 import { stepWorld, jump, setDuck, turkeyBox } from './world.js';
 import { GROUND_Y, GATE_DISTANCE, ESCAPE_BONUS, HEART_BONUS } from './config.js';
 
@@ -98,9 +99,9 @@ export function stageShot(state, shot) {
     return;
   }
   if (shot === 'chase') {
-    // Late run, two hits in: farmer on the tail feathers, oven looming
-    // just ahead, one heart left on the HUD.
-    runSeconds(state, 34, autopilot);
+    // Kitchen-edge stage (about two-thirds in), two hits taken: farmer
+    // on the tail feathers, oven looming just ahead, one heart left.
+    runSeconds(state, 56, autopilot);
     tidy(world);
     world.hearts = 1;
     world.stumble = 0.7;

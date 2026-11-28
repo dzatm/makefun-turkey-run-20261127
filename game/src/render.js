@@ -2,22 +2,40 @@
 import { VIEW_W, VIEW_H, GROUND_Y, GATE_DISTANCE, START_HEARTS } from './config.js';
 import { farmerPressure } from './world.js';
 
+// The escape crosses four stages, each a quarter of the 3,000 m run.
+// Draw-only: the stage is read off the distance already travelled, so
+// gameplay, physics and scoring never change — only the scenery the
+// turkey runs through (barn -> farmyard -> kitchen edge -> woods).
+const STAGES = [
+  { name: 'THE BARN', skyTop: '#ffe3a3', skyMid: '#f7b267', skyLow: '#f4845f', hill: '#d97b4f', dirt: '#8a5a33', dirtTop: '#a06a3a' },
+  { name: 'THE FARMYARD', skyTop: '#ffd98a', skyMid: '#f49e4c', skyLow: '#e86a3f', hill: '#c96a3f', dirt: '#85552f', dirtTop: '#9a6536' },
+  { name: 'THE KITCHEN EDGE', skyTop: '#c97b8a', skyMid: '#e07a5f', skyLow: '#c94f30', hill: '#9a4a3a', dirt: '#4a3a3a', dirtTop: '#5c4a44' },
+  { name: 'THE FREEDOM WOODS', skyTop: '#a8d8a8', skyMid: '#f2c879', skyLow: '#e8915a', hill: '#5a8a4a', dirt: '#5a7a3a', dirtTop: '#6f9a4a' },
+];
+
+function stageOf(world) {
+  const frac = Math.min(1, world.distance / GATE_DISTANCE);
+  return Math.min(3, Math.floor(frac * 4));
+}
+
 function sky(ctx, world) {
+  const stage = STAGES[stageOf(world)];
   const grad = ctx.createLinearGradient(0, 0, 0, GROUND_Y);
-  grad.addColorStop(0, '#ffe3a3');
-  grad.addColorStop(0.55, '#f7b267');
-  grad.addColorStop(1, '#f4845f');
+  grad.addColorStop(0, stage.skyTop);
+  grad.addColorStop(0.55, stage.skyMid);
+  grad.addColorStop(1, stage.skyLow);
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, VIEW_W, GROUND_Y);
 
-  // low autumn sun
+  // the sun sinks as the run wears on: high at the barn, low in the woods
+  const sunY = 120 + stageOf(world) * 60;
   ctx.fillStyle = '#fff3c4';
   ctx.beginPath();
-  ctx.arc(1080, 150, 58, 0, Math.PI * 2);
+  ctx.arc(1080, sunY, 58, 0, Math.PI * 2);
   ctx.fill();
   ctx.fillStyle = 'rgba(255,243,196,0.35)';
   ctx.beginPath();
-  ctx.arc(1080, 150, 92, 0, Math.PI * 2);
+  ctx.arc(1080, sunY, 92, 0, Math.PI * 2);
   ctx.fill();
 
   ctx.fillStyle = 'rgba(255,250,240,0.85)';
@@ -28,7 +46,7 @@ function sky(ctx, world) {
     ctx.fill();
   }
 
-  ctx.fillStyle = '#d97b4f';
+  ctx.fillStyle = STAGES[stageOf(world)].hill;
   for (const hill of world.hills) {
     ctx.beginPath();
     ctx.ellipse(hill.x + hill.w / 2, GROUND_Y + 6, hill.w / 2, hill.h, 0, Math.PI, Math.PI * 2);
@@ -62,19 +80,52 @@ function barn(ctx, x) {
 }
 
 function ground(ctx, world) {
-  ctx.fillStyle = '#8a5a33';
+  const stage = stageOf(world);
+  const palette = STAGES[stage];
+  ctx.fillStyle = palette.dirt;
   ctx.fillRect(0, GROUND_Y, VIEW_W, VIEW_H - GROUND_Y);
-  ctx.fillStyle = '#a06a3a';
+  ctx.fillStyle = palette.dirtTop;
   ctx.fillRect(0, GROUND_Y, VIEW_W, 14);
-  // fence posts whipping past
-  ctx.fillStyle = '#6e4525';
-  const spacing = 150;
-  const offset = -(world.camera % spacing);
-  for (let x = offset; x < VIEW_W + spacing; x += spacing) {
-    ctx.fillRect(x, GROUND_Y - 64, 10, 64);
+
+  if (stage === 2) {
+    // kitchen edge: checkerboard tiles underfoot, no fence in here
+    const tile = 64;
+    const off = -(world.camera % (tile * 2));
+    for (let x = off; x < VIEW_W + tile; x += tile) {
+      const even = Math.round((x - off) / tile) % 2 === 0;
+      ctx.fillStyle = even ? 'rgba(240,230,220,0.5)' : 'rgba(40,30,30,0.45)';
+      ctx.fillRect(x, GROUND_Y + 18, tile, 30);
+      ctx.fillStyle = even ? 'rgba(40,30,30,0.45)' : 'rgba(240,230,220,0.5)';
+      ctx.fillRect(x, GROUND_Y + 48, tile, 30);
+    }
+  } else if (stage === 3) {
+    // freedom woods: grass tufts instead of a fence
+    ctx.strokeStyle = '#4a7c2f';
+    ctx.lineWidth = 3;
+    ctx.lineCap = 'round';
+    const tuftStep = 110;
+    const tuftOff = -(world.camera % tuftStep);
+    for (let x = tuftOff; x < VIEW_W + tuftStep; x += tuftStep) {
+      ctx.beginPath();
+      ctx.moveTo(x + 20, GROUND_Y + 4);
+      ctx.lineTo(x + 14, GROUND_Y - 16);
+      ctx.moveTo(x + 28, GROUND_Y + 4);
+      ctx.lineTo(x + 28, GROUND_Y - 20);
+      ctx.moveTo(x + 36, GROUND_Y + 4);
+      ctx.lineTo(x + 42, GROUND_Y - 14);
+      ctx.stroke();
+    }
+  } else {
+    // barn and farmyard: fence posts whipping past
+    ctx.fillStyle = '#6e4525';
+    const spacing = 150;
+    const offset = -(world.camera % spacing);
+    for (let x = offset; x < VIEW_W + spacing; x += spacing) {
+      ctx.fillRect(x, GROUND_Y - 64, 10, 64);
+    }
+    ctx.fillRect(0, GROUND_Y - 52, VIEW_W, 7);
+    ctx.fillRect(0, GROUND_Y - 26, VIEW_W, 7);
   }
-  ctx.fillRect(0, GROUND_Y - 52, VIEW_W, 7);
-  ctx.fillRect(0, GROUND_Y - 26, VIEW_W, 7);
   // pebbles
   ctx.fillStyle = 'rgba(60,36,18,0.5)';
   const step = 90;
@@ -218,6 +269,70 @@ function drawHayBale(ctx, x) {
   ctx.stroke();
 }
 
+// Farmyard stage: a scarecrow watching the escape go by.
+function drawScarecrow(ctx, x) {
+  ctx.strokeStyle = '#6e4525';
+  ctx.lineWidth = 8;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(x, GROUND_Y);
+  ctx.lineTo(x, GROUND_Y - 130);
+  ctx.moveTo(x - 44, GROUND_Y - 104);
+  ctx.lineTo(x + 44, GROUND_Y - 104);
+  ctx.stroke();
+  ctx.fillStyle = '#7a8a4a';
+  ctx.fillRect(x - 30, GROUND_Y - 122, 60, 52);
+  ctx.fillStyle = '#e8c872';
+  ctx.beginPath();
+  ctx.arc(x, GROUND_Y - 140, 16, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.ellipse(x, GROUND_Y - 150, 28, 6, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillRect(x - 13, GROUND_Y - 168, 26, 18);
+}
+
+// Kitchen-edge stage: pots and pans hanging from a rail overhead.
+function drawKitchenRail(ctx, world) {
+  ctx.fillStyle = '#3a2a2a';
+  ctx.fillRect(0, 196, VIEW_W, 8);
+  const step = 240;
+  const off = -(world.camera % step);
+  for (let x = off; x < VIEW_W + step; x += step) {
+    const px = x + 90;
+    ctx.strokeStyle = '#3a2a2a';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(px, 204);
+    ctx.lineTo(px, 232);
+    ctx.stroke();
+    ctx.fillStyle = '#8a8f9a';
+    ctx.beginPath();
+    ctx.ellipse(px, 252, 30, 20, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#6a6f7a';
+    ctx.fillRect(px - 34, 240, 8, 8);
+    ctx.fillRect(px + 26, 240, 8, 8);
+  }
+}
+
+// Freedom-woods stage: pine silhouettes the turkey is escaping into.
+function drawPine(ctx, x, h) {
+  ctx.fillStyle = '#3a5a2f';
+  ctx.fillRect(x - 6, GROUND_Y - 30, 12, 30);
+  ctx.fillStyle = '#4a7c3a';
+  for (let i = 0; i < 3; i++) {
+    const w = 84 - i * 20;
+    const y = GROUND_Y - 30 - i * (h / 3.4);
+    ctx.beginPath();
+    ctx.moveTo(x - w / 2, y);
+    ctx.lineTo(x + w / 2, y);
+    ctx.lineTo(x, y - h / 2.6);
+    ctx.closePath();
+    ctx.fill();
+  }
+}
+
 function drawGate(ctx, sx) {
   ctx.fillStyle = '#4a7c2f';
   ctx.fillRect(sx, GROUND_Y - 190, 16, 190);
@@ -317,6 +432,15 @@ function drawTurkey(ctx, world, t) {
   ctx.beginPath();
   ctx.arc(hx + 6, hy - 4, 3, 0, Math.PI * 2);
   ctx.fill();
+  // panic sweat when the farmer is about to grab a tail feather
+  if (farmerPressure(world) > 0.8) {
+    ctx.fillStyle = '#7ec8e3';
+    for (const [dx, dy] of [[-16, -22], [2, -30], [18, -20]]) {
+      ctx.beginPath();
+      ctx.ellipse(hx + dx, hy + dy, 3.4, 6, 0.4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
   ctx.restore();
 }
 
@@ -398,6 +522,30 @@ function drawFarmer(ctx, world, t) {
     ctx.fillStyle = '#ff5a3c';
     ctx.fillText("HE'S RIGHT BEHIND YOU!", 640, 216);
   }
+  if (pressure > 0.8) {
+    // spotted! — a comic starburst over the farmer's hat
+    const bx = x + 30;
+    const by = y - 300;
+    ctx.fillStyle = '#ffd23f';
+    ctx.beginPath();
+    for (let i = 0; i < 12; i++) {
+      const ang = (i / 12) * Math.PI * 2;
+      const rad = i % 2 ? 44 : 66;
+      const px2 = bx + Math.cos(ang) * rad * 1.5;
+      const py2 = by + Math.sin(ang) * rad * 0.62;
+      if (i === 0) ctx.moveTo(px2, py2);
+      else ctx.lineTo(px2, py2);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#c0392b';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.fillStyle = '#c0392b';
+    ctx.font = 'bold 26px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('SPOTTED!', bx, by + 9);
+  }
 }
 
 function heart(ctx, x, y, filled) {
@@ -475,6 +623,22 @@ function hud(ctx, world, muted) {
   ctx.font = 'bold 15px system-ui, sans-serif';
   ctx.fillText(Math.round(p * 100) + '%', 764, 153);
 
+  // stage pill: which leg of the escape this is, readable in the sheet
+  const stageIdx = stageOf(world);
+  const stageLabel = 'STAGE ' + (stageIdx + 1) + ' · ' + STAGES[stageIdx].name;
+  ctx.font = 'bold 17px system-ui, sans-serif';
+  const pillW = ctx.measureText(stageLabel).width + 36;
+  ctx.fillStyle = 'rgba(38,16,4,0.82)';
+  ctx.beginPath();
+  ctx.roundRect(16, 176, pillW, 36, 10);
+  ctx.fill();
+  ctx.strokeStyle = '#ffd23f';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.fillStyle = '#ffd23f';
+  ctx.textAlign = 'left';
+  ctx.fillText(stageLabel, 34, 200);
+
   if (world.eventTimer > 0 && world.lastEvent) {
     ctx.font = 'bold 30px system-ui, sans-serif';
     ctx.textAlign = 'center';
@@ -514,14 +678,33 @@ function panel(ctx, x, y, w, h) {
 
 export function render(ctx, state, t) {
   const world = state.world;
+  const stage = stageOf(world);
   sky(ctx, world);
-  barn(ctx, 1010 - (world.camera % 2600) * 0.35);
+  // the barn belongs to the opening stage; later stages have their own props
+  if (stage === 0) barn(ctx, 1010 - (world.camera % 2600) * 0.35);
+  if (stage === 2) drawKitchenRail(ctx, world);
+  if (stage === 3) {
+    const pineStep = 330;
+    const pineOff = -(world.camera % pineStep);
+    for (let x = pineOff; x < VIEW_W + pineStep; x += pineStep) {
+      drawPine(ctx, x + 120, 190 + ((x * 3) % 60));
+    }
+  }
   ground(ctx, world);
-  // hay bales rolling by in the mid-ground
-  const baleStep = 640;
-  const baleOff = -(world.camera % baleStep);
-  for (let x = baleOff; x < VIEW_W + baleStep; x += baleStep) {
-    drawHayBale(ctx, x + 300);
+  if (stage === 1) {
+    const crowStep = 900;
+    const crowOff = -(world.camera % crowStep);
+    for (let x = crowOff; x < VIEW_W + crowStep; x += crowStep) {
+      drawScarecrow(ctx, x + 640);
+    }
+  }
+  // hay bales rolling by in the mid-ground (farm stages only)
+  if (stage <= 1) {
+    const baleStep = 640;
+    const baleOff = -(world.camera % baleStep);
+    for (let x = baleOff; x < VIEW_W + baleStep; x += baleStep) {
+      drawHayBale(ctx, x + 300);
+    }
   }
 
   for (const treat of world.treats) {
